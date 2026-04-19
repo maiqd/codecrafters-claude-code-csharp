@@ -32,3 +32,32 @@ Note: This section is for stages 2 and beyond.
    `src/Program.cs`.
 3. Run `codecrafters submit` to submit your solution to CodeCrafters. Test
    output will be streamed to your terminal.
+
+# Local Development
+
+This project uses `Microsoft.Extensions.Configuration.UserSecrets` to manage sensitive data and local configuration during development.
+
+### Setup User Secrets
+
+To avoid setting environment variables every time, you can store your config locally:
+
+```sh
+# Set your API Key (Use "ollama" or any string for local LLMs)
+dotnet user-secrets set "OPENROUTER_API_KEY" "your_actual_key_here"
+
+# Set a custom Base URL (Optional - defaults to OpenRouter)
+dotnet user-secrets set "OPENROUTER_BASE_URL" "https://openrouter.ai/api/v1"
+
+# Set a custom Model (Optional - defaults to Claude Haiku)
+dotnet user-secrets set "OPENROUTER_MODEL" "anthropic/claude-haiku-4.5"
+```
+
+### Using Local LLMs (e.g. Ollama)
+
+If you want to use a local model like Llama 3 with Ollama, set the following secrets:
+
+```sh
+dotnet user-secrets set "OPENROUTER_BASE_URL" "http://localhost:11434/v1"
+dotnet user-secrets set "OPENROUTER_MODEL" "llama3.2"
+dotnet user-secrets set "OPENROUTER_API_KEY" "ollama"
+```
