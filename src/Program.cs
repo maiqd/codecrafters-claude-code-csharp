@@ -1,8 +1,7 @@
 using OpenAI;
 using OpenAI.Chat;
 using System.ClientModel;
-
-const bool usingLocal = false;
+using Microsoft.Extensions.Configuration;
 
 if (args.Length < 2 || args[0] != "-p")
 {
@@ -16,16 +15,37 @@ if (string.IsNullOrEmpty(prompt))
     throw new Exception("Prompt must not be empty");
 }
 
-var apiKey = Environment.GetEnvironmentVariable("OPENROUTER_API_KEY") ?? "ollamakey";
-var baseUrl = Environment.GetEnvironmentVariable("OPENROUTER_BASE_URL") ??
-              (usingLocal ? "http://localhost:11434/v1" : "https://openrouter.ai/api/v1");
+var config = new ConfigurationBuilder()
+    .AddUserSecrets<Program>()
+    .AddEnvironmentVariables()
+    .Build();
+
+var apiKey = config["OPENROUTER_API_KEY"] ?? "ollamakey";
+var baseUrl = config["OPENROUTER_BASE_URL"] ?? "https://openrouter.ai/api/v1";
+var model = config["OPENROUTER_MODEL"] ?? "anthropic/claude-haiku-4.5";
 
 if (string.IsNullOrEmpty(apiKey))
 {
     throw new Exception("OPENROUTER_API_KEY is not set");
 }
 
-var model = usingLocal ? "llama3.2" : "anthropic/claude-haiku-4.5";
+ChatTool chatTool = ChatTool.CreateFunctionTool("read_file", "Read a file and return its contents",
+    BinaryData.FromObjectAsJson(new
+    {
+        Type = "object",
+        Properties = new
+        {
+            path = new
+            {
+                Type = "string",
+                Description = "The path to the file to read",
+            }
+        }
+    }));
+ChatCompletionOptions chatCompletionOption = new ChatCompletionOptions
+{
+    Tools = { chatTool },
+};
 var client = new ChatClient(
     model: model,
     credential: new ApiKeyCredential(apiKey),
@@ -33,7 +53,7 @@ var client = new ChatClient(
 );
 
 ChatCompletion response = client.CompleteChat(
-    [new UserChatMessage(prompt)]
+    [new UserChatMessage(prompt)], options: chatCompletionOption
 );
 
 if (response.Content == null || response.Content.Count == 0)
