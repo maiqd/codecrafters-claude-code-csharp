@@ -32,16 +32,16 @@ if (string.IsNullOrEmpty(apiKey))
 ChatTool chatTool = ChatTool.CreateFunctionTool("read_file", "Read a file and return its contents",
     BinaryData.FromObjectAsJson(new
     {
-        Type = "object",
-        Properties = new
+        type = "object",
+        properties = new
         {
-            File_path = new
+            file_path = new
             {
-                Type = "string",
-                Description = "The path to the file to read",
+                type = "string",
+                description = "The path to the file to read",
             },
-            Required = new[] { "file_path" },
-        }
+        },
+        required = new[] { "file_path" },
     }));
 ChatCompletionOptions chatCompletionOption = new ChatCompletionOptions
 {
