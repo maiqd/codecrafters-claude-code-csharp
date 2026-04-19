@@ -2,6 +2,10 @@ using OpenAI;
 using OpenAI.Chat;
 using System.ClientModel;
 using Microsoft.Extensions.Configuration;
+using System.Text.Json;
+using System.Linq;
+using System.Text.Encodings.Web;
+using System.IO;
 
 if (args.Length < 2 || args[0] != "-p")
 {
@@ -29,7 +33,7 @@ if (string.IsNullOrEmpty(apiKey))
     throw new Exception("OPENROUTER_API_KEY is not set");
 }
 
-ChatTool chatTool = ChatTool.CreateFunctionTool("read_file", "Read a file and return its contents",
+ChatTool chatTool = ChatTool.CreateFunctionTool("Read", "Read a file and return its contents",
     BinaryData.FromObjectAsJson(new
     {
         type = "object",
@@ -57,12 +61,29 @@ ChatCompletion response = client.CompleteChat(
     [new UserChatMessage(prompt)], options: chatCompletionOption
 );
 
-if (response.Content == null || response.Content.Count == 0)
+if (response.ToolCalls != null && response.ToolCalls.Count > 0)
 {
-    throw new Exception("No choices in response");
+    foreach (var toolCall in response.ToolCalls)
+    {
+        if (toolCall.FunctionName == "Read")
+        {
+            using var doc = JsonDocument.Parse(toolCall.FunctionArguments);
+            if (doc.RootElement.TryGetProperty("file_path", out var pathProp))
+            {
+                var filePath = pathProp.GetString();
+                if (!string.IsNullOrEmpty(filePath))
+                {
+                    Console.Write(File.ReadAllText(filePath));
+                }
+            }
+        }
+    }
 }
-
-// You can use print statements as follows for debugging, they'll be visible when running tests.
-Console.Error.WriteLine("Logs from your program will appear here!");
-
-Console.Write(response.Content[0].Text);
+else if (response.Content != null && response.Content.Count > 0)
+{
+    Console.Write(response.Content[0].Text);
+}
+else
+{
+    Console.WriteLine("No content or tool calls in response.");
+}
